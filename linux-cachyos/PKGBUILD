@@ -23,7 +23,7 @@
 : "${_cpusched:=cachyos}"
 
 ### Tweak kernel options prior to a build via nconfig
-: "${_makenconfig:=no}"
+: "${_makenconfig:=yes}"
 
 ### Tweak kernel options prior to a build via xconfig
 : "${_makexconfig:=no}"
@@ -36,7 +36,7 @@
 # This PKGBUILD read the database kept if it exists
 #
 # More at this wiki page ---> https://wiki.archlinux.org/index.php/Modprobed-db
-: "${_localmodcfg:=no}"
+: "${_localmodcfg:=yes}"
 
 # Path to the list of used modules
 : "${_localmodcfg_path:="$XDG_DATA_HOME/modprobed-db/modprobed.db"}"
@@ -85,7 +85,7 @@
 # - "native" (use compiler autodetection)
 # - "zen4" (Use znver4 compiler optimizations)
 # - "generic" (kernel's default - to share the package between machines with different CPU µarch as long as they are x86-64)
-: "${_processor_opt:=}"
+: "${_processor_opt:=native}"
 
 # Clang LTO mode, only available with the "llvm" compiler - options are "none", "full" or "thin".
 # ATTENTION - one of three predefined values should be selected!
@@ -327,6 +327,10 @@ case "$_cpusched" in
     rt|rt-bore) ## RT patches
         source+=("${_patchsource}/misc/0001-rt-i915.patch");;
 esac
+
+## PenZ Patches
+source+=("0001-feat-customizacoes-amd-pstate-e-amdgpu-para-Ryzen-5-.patch")
+b2sums+=('SKIP')
 
 export KBUILD_BUILD_HOST=cachyos
 export KBUILD_BUILD_USER="$pkgbase"

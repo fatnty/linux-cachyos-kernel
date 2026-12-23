@@ -1,0 +1,67 @@
+From cc90d76b19842e889950969d3dd05fd3b426537b Mon Sep 17 00:00:00 2001
+From: Gabriel Pens <313982479+fatnty@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 10:33:56 -0300
+Subject: [PATCH] feat: customizacoes amd-pstate e amdgpu para Ryzen 5 4600G
+
+---
+ drivers/cpufreq/amd-pstate.c            | 14 +++++++++++++-
+ drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c |  4 ++--
+ 2 files changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/cpufreq/amd-pstate.c b/drivers/cpufreq/amd-pstate.c
+index 59eb2c4c7..e27d215e7 100644
+--- a/drivers/cpufreq/amd-pstate.c
++++ b/drivers/cpufreq/amd-pstate.c
+@@ -58,7 +58,7 @@
+ #define AMD_PSTATE_FAST_CPPC_TRANSITION_DELAY 600
+ 
+ #define AMD_CPPC_EPP_LEGACY_PERFORMANCE			0x00
+-#define AMD_CPPC_EPP_LEGACY_BALANCE_PERFORMANCE		0x80
++#define AMD_CPPC_EPP_LEGACY_BALANCE_PERFORMANCE		0x30
+ #define AMD_CPPC_EPP_LEGACY_BALANCE_POWERSAVE		0xBF
+ #define AMD_CPPC_EPP_LEGACY_POWERSAVE			0xFF
+ 
+@@ -691,6 +691,18 @@ static void amd_pstate_update(struct cpufreq_policy *policy, u8 min_perf,
+ 	if (!cpudata->boost_supported)
+ 		max_perf = min_t(u8, perf.nominal_perf, max_perf);
+ 
++	/*otimizacao personalizada (RYZEN 5 4600G + VEGA 7)*/
++	if (policy->policy != CPUFREQ_POLICY_POWERSAVE) {
++		/* 1. piso minimo: metade do clock base (nominal_perf) para manter o Infinity Fabric rapido */
++		u8 floor = perf.nominal_perf >> 1;
++		if (min_perf < floor)
++			min_perf = floor;
++
++		/* 2. boost antecipado (+25%): evita overflow de u8 usando u16 na conta */
++		u16 boosted = (u16)des_perf + ((u16)des_perf >> 2);
++		des_perf = (boosted > max_perf) ? max_perf : (u8)boosted;
++	}
++
+ 	des_perf = clamp_t(u8, des_perf, min_perf, max_perf);
+ 
+ 	policy->cur = perf_to_freq(perf, cpudata->nominal_freq, des_perf);
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+index 0cfabccf3..6fee619aa 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -166,7 +166,7 @@ char amdgpu_lockup_timeout[AMDGPU_MAX_TIMEOUT_PARAM_LENGTH];
+ int amdgpu_dpm = -1;
+ int amdgpu_fw_load_type = -1;
+ int amdgpu_aspm = -1;
+-int amdgpu_runtime_pm = -1;
++int amdgpu_runtime_pm = 0;
+ uint amdgpu_ip_block_mask = 0xffffffff;
+ int amdgpu_bapm = -1;
+ int amdgpu_deep_color;
+@@ -202,7 +202,7 @@ uint amdgpu_svm_default_granularity = 9;
+  * OverDrive(bit 14) disabled by default
+  * GFX DCS(bit 19) disabled by default
+  */
+-uint amdgpu_pp_feature_mask = 0xfff7bfff;
++uint amdgpu_pp_feature_mask = 0xffffffff;
+ uint amdgpu_force_long_training;
+ int amdgpu_lbpw = -1;
+ int amdgpu_compute_multipipe = -1;
+-- 
+2.56.1
+
