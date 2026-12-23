@@ -23,7 +23,7 @@
 : "${_cpusched:=cachyos}"
 
 ### Tweak kernel options prior to a build via nconfig
-: "${_makenconfig:=yes}"
+: "${_makenconfig:=no}"
 
 ### Tweak kernel options prior to a build via xconfig
 : "${_makexconfig:=no}"
@@ -36,7 +36,7 @@
 # This PKGBUILD read the database kept if it exists
 #
 # More at this wiki page ---> https://wiki.archlinux.org/index.php/Modprobed-db
-: "${_localmodcfg:=yes}"
+: "${_localmodcfg:=no}"
 
 # Path to the list of used modules
 : "${_localmodcfg_path:="$XDG_DATA_HOME/modprobed-db/modprobed.db"}"
